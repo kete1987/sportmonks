@@ -13,6 +13,7 @@ import org.junit.jupiter.api.function.Executable;
 import java.io.IOException;
 import java.util.List;
 
+import static es.com.kete1987.sportmonks.library.OddsAccess.orSkip;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -26,10 +27,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>Routes the test subscription does not cover answer 403 (the route exists); 404 or 422 would
  * mean a broken route, so those tests are green on 403. Their JSON could not be checked and is
  * therefore not asserted.
+ *
+ * <p>The tests that need odds data are skipped when the plan does not include odds (see
+ * {@link OddsAccess}).
  */
 class OddsEndpointsIntegrationTest {
 
-    private static final int FORBIDDEN = 403;
+    private static final int FORBIDDEN = OddsAccess.FORBIDDEN;
     /** A finished fixture that keeps its pre-match odds. */
     private static final String FIXTURE = "18538184";
     private static final long FIXTURE_ID = 18538184L;
@@ -43,11 +47,18 @@ class OddsEndpointsIntegrationTest {
     private static List<Odd> unfiltered;
 
     @BeforeAll
-    static void setUp() throws IOException, SportMonksException {
+    static void setUp() {
         String key = System.getenv("SPORTMONKS_API_KEY");
         Assumptions.assumeTrue(key != null && !key.isEmpty(), "SPORTMONKS_API_KEY not set");
         api = new SportMonksAPI(key);
-        unfiltered = api.getMatchOdds(FIXTURE);
+    }
+
+    /** Every odd of the fixture, fetched once; skips the test without odds access. */
+    private static List<Odd> unfiltered() throws IOException, SportMonksException {
+        if (unfiltered == null) {
+            unfiltered = orSkip(() -> api.getMatchOdds(FIXTURE));
+        }
+        return unfiltered;
     }
 
     private static void assertRouteExistsWithoutAccess(Executable call) {
@@ -55,11 +66,11 @@ class OddsEndpointsIntegrationTest {
         assertEquals(FORBIDDEN, e.getStatusCode(), "Only 403 proves the route exists: " + e.getMessage());
     }
 
-    // ---- 200 verified
+    // ---- 200 verified (skipped without odds access)
 
     @Test
     void getAllPreMatchOdds_returnsTheRequestedNumberOfRows() throws IOException, SportMonksException {
-        List<Odd> odds = api.getAllPreMatchOdds(3);
+        List<Odd> odds = orSkip(() -> api.getAllPreMatchOdds(3));
 
         assertEquals(3, odds.size());
         assertNotNull(odds.get(0).getFixtureId());
@@ -67,44 +78,45 @@ class OddsEndpointsIntegrationTest {
 
     @Test
     void getLatestPreMatchOdds_appliesIncludesAndFilters() throws IOException, SportMonksException {
-        List<Odd> odds = api.getLatestPreMatchOdds(new String[]{"market"}, "markets:" + MarketIds.FULLTIME_RESULT);
+        List<Odd> odds = orSkip(() -> api.getLatestPreMatchOdds(new String[]{"market"}, "markets:" + MarketIds.FULLTIME_RESULT));
 
-        assertFalse(odds.isEmpty());
+        // The route only returns the odds updated in the last seconds, so an empty answer is normal.
+        Assumptions.assumeFalse(odds.isEmpty(), "No full-time-result odds changed in the last seconds");
         assertTrue(odds.stream().allMatch(o -> o.getMarketId() == MarketIds.FULLTIME_RESULT));
         assertTrue(odds.stream().allMatch(o -> o.getMarket() != null && o.getMarket().getId() == MarketIds.FULLTIME_RESULT));
     }
 
     @Test
     void marketsFilter_reducesTheRows() throws IOException, SportMonksException {
-        List<Odd> odds = api.getMatchOdds(FIXTURE, new String[0], "markets:" + MarketIds.FULLTIME_RESULT);
+        List<Odd> odds = orSkip(() -> api.getMatchOdds(FIXTURE, new String[0], "markets:" + MarketIds.FULLTIME_RESULT));
 
         assertFalse(odds.isEmpty());
-        assertTrue(odds.size() < unfiltered.size());
+        assertTrue(odds.size() < unfiltered().size());
         assertTrue(odds.stream().allMatch(o -> o.getMarketId() == MarketIds.FULLTIME_RESULT));
     }
 
     @Test
     void bookmakersFilter_reducesTheRows() throws IOException, SportMonksException {
-        List<Odd> odds = api.getMatchOdds(FIXTURE, new String[0], "bookmakers:" + BOOKMAKER);
+        List<Odd> odds = orSkip(() -> api.getMatchOdds(FIXTURE, new String[0], "bookmakers:" + BOOKMAKER));
 
         assertFalse(odds.isEmpty());
-        assertTrue(odds.size() < unfiltered.size());
+        assertTrue(odds.size() < unfiltered().size());
         assertTrue(odds.stream().allMatch(o -> o.getBookmakerId() == BOOKMAKER));
     }
 
     @Test
     void winningOddsFilter_keepsOnlyWinningRows() throws IOException, SportMonksException {
-        List<Odd> odds = api.getMatchOdds(FIXTURE, new String[0], "WinningOdds");
+        List<Odd> odds = orSkip(() -> api.getMatchOdds(FIXTURE, new String[0], "WinningOdds"));
 
         assertFalse(odds.isEmpty());
-        assertTrue(odds.size() < unfiltered.size());
+        assertTrue(odds.size() < unfiltered().size());
         assertTrue(odds.stream().allMatch(Odd::getWinning));
     }
 
     @Test
     void filtersCombineWithSemicolons() throws IOException, SportMonksException {
-        List<Odd> odds = api.getMatchOdds(FIXTURE, new String[]{"market", "bookmaker"},
-                "markets:" + MarketIds.FULLTIME_RESULT + ";bookmakers:" + BOOKMAKER);
+        List<Odd> odds = orSkip(() -> api.getMatchOdds(FIXTURE, new String[]{"market", "bookmaker"},
+                "markets:" + MarketIds.FULLTIME_RESULT + ";bookmakers:" + BOOKMAKER));
 
         assertFalse(odds.isEmpty());
         assertTrue(odds.size() <= 3);
@@ -113,8 +125,8 @@ class OddsEndpointsIntegrationTest {
 
     @Test
     void byBookmaker_acceptsIncludesAndFilters() throws IOException, SportMonksException {
-        List<Odd> odds = api.getMatchOddsByBookmaker(FIXTURE, String.valueOf(BOOKMAKER),
-                new String[]{"market"}, "markets:" + MarketIds.FULLTIME_RESULT);
+        List<Odd> odds = orSkip(() -> api.getMatchOddsByBookmaker(FIXTURE, String.valueOf(BOOKMAKER),
+                new String[]{"market"}, "markets:" + MarketIds.FULLTIME_RESULT));
 
         assertFalse(odds.isEmpty());
         assertTrue(odds.stream().allMatch(o -> o.getBookmakerId() == BOOKMAKER && o.getMarket() != null));
@@ -123,7 +135,7 @@ class OddsEndpointsIntegrationTest {
 
     @Test
     void byMarket_acceptsIncludes() throws IOException, SportMonksException {
-        List<Odd> odds = api.getMatchOddsByMarket(FIXTURE, String.valueOf(MarketIds.FULLTIME_RESULT), "bookmaker");
+        List<Odd> odds = orSkip(() -> api.getMatchOddsByMarket(FIXTURE, String.valueOf(MarketIds.FULLTIME_RESULT), "bookmaker"));
 
         assertFalse(odds.isEmpty());
         assertTrue(odds.stream().allMatch(o -> o.getBookmaker() != null));
@@ -131,7 +143,7 @@ class OddsEndpointsIntegrationTest {
 
     @Test
     void getBookmakersByFixture_listsTheBookmakersWithOdds() throws IOException, SportMonksException {
-        List<Bookmaker> bookmakers = api.getBookmakersByFixture(FIXTURE_ID);
+        List<Bookmaker> bookmakers = orSkip(() -> api.getBookmakersByFixture(FIXTURE_ID));
 
         assertFalse(bookmakers.isEmpty());
         assertTrue(bookmakers.stream().anyMatch(b -> b.getId() == BOOKMAKER));
@@ -139,8 +151,8 @@ class OddsEndpointsIntegrationTest {
 
     @Test
     void premiumCatalogues_areAvailable() throws IOException, SportMonksException {
-        List<Bookmaker> bookmakers = api.getPremiumBookmakers();
-        List<Market> markets = api.getPremiumMarkets();
+        List<Bookmaker> bookmakers = orSkip(api::getPremiumBookmakers);
+        List<Market> markets = orSkip(api::getPremiumMarkets);
 
         assertFalse(bookmakers.isEmpty());
         assertFalse(markets.isEmpty());
@@ -149,7 +161,7 @@ class OddsEndpointsIntegrationTest {
 
     @Test
     void searchBookmakers_withLimitReturnsOnlyThatMany() throws IOException, SportMonksException {
-        assertEquals(1, api.searchBookmakers("bet", 1).size());
+        assertEquals(1, orSkip(() -> api.searchBookmakers("bet", 1)).size());
     }
 
     // ---- 403: the route exists, the subscription does not cover it

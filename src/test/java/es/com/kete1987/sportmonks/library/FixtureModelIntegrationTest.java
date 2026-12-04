@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 19732648 (Barcelona - Real Madrid) and of a group and an aggregate fixture with {@link MatchDetail},
  * and reads the new typed includes. Includes that answer 403 with the test subscription (premium and
  * inplay odds, news, predicted and expected lineups, match facts, AI overviews, xG, trends, pressure
- * and ball coordinates) are not requested.
+ * and ball coordinates) are not requested. When the plan does not include odds, the {@code odds}
+ * include is left out of the coverage check and its own test is skipped (see {@link OddsAccess}).
  *
  * Skipped unless {@code SPORTMONKS_API_KEY} is set; run with {@code mvn test -Pintegration}.
  */
@@ -47,7 +48,15 @@ class FixtureModelIntegrationTest {
 
     @Test
     void leagueFixtureModelsEveryFieldAndInclude() throws IOException, InterruptedException {
-        assertCovered(19732648L, COMMON_INCLUDES);
+        try {
+            assertCovered(19732648L, COMMON_INCLUDES);
+        } catch (JsonCoverage.HttpStatusException e) {
+            if (e.getStatusCode() != OddsAccess.FORBIDDEN) {
+                throw e;
+            }
+            // Without odds in the plan the odds include answers 403: check every other include.
+            assertCovered(19732648L, COMMON_INCLUDES.replace("odds;", ""));
+        }
     }
 
     @Test
@@ -81,7 +90,7 @@ class FixtureModelIntegrationTest {
 
     @Test
     void oddsIncludeReturnsTypedRows() throws IOException, SportMonksException {
-        MatchDetail match = api.getMatchDetail("19732648", "odds");
+        MatchDetail match = OddsAccess.orSkip(() -> api.getMatchDetail("19732648", "odds"));
 
         assertFalse(match.getOdds().isEmpty());
         assertNotNull(match.getOdds().get(0).getSortOrder());

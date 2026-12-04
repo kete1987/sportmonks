@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Runs the odds routes against the real API (#78). With the test subscription a 403 means the route
  * exists but is not covered, while 404 means the route does not exist, so premium and inplay routes
- * are green on 403. Needs {@code SPORTMONKS_API_KEY}; runs with {@code mvn test -Pintegration}.
+ * are green on 403. The tests that need odds data are skipped when the plan does not include odds
+ * (see {@link OddsAccess}). Needs {@code SPORTMONKS_API_KEY}; runs with {@code mvn test -Pintegration}.
  */
 class OddsRealApiIntegrationTest {
 
@@ -66,21 +67,21 @@ class OddsRealApiIntegrationTest {
 
     @Test
     void searchMarkets_returnsMoreThanTheFirstPage() throws IOException, SportMonksException {
-        List<Market> markets = api.searchMarkets("goal");
+        List<Market> markets = OddsAccess.orSkip(() -> api.searchMarkets("goal"));
 
         assertTrue(markets.size() > 25, "The search has more than one 25-row page, got " + markets.size());
     }
 
     @Test
     void bookmakerMapping_declaresEveryRealKey() throws IOException, InterruptedException {
-        JsonElement data = JsonCoverage.fetchData(key, "odds/bookmakers/fixtures/" + FIXTURE + "/mapping");
+        JsonElement data = OddsAccess.rawOrSkip(() -> JsonCoverage.fetchData(key, "odds/bookmakers/fixtures/" + FIXTURE + "/mapping"));
 
         assertEquals(Collections.emptyList(), JsonCoverage.missing(data, BookmakerMapping.class));
     }
 
     @Test
     void market_declaresEveryRealKey() throws IOException, InterruptedException {
-        JsonElement data = JsonCoverage.fetchData(key, "odds/markets?per_page=50");
+        JsonElement data = OddsAccess.rawOrSkip(() -> JsonCoverage.fetchData(key, "odds/markets?per_page=50"));
 
         assertEquals(Collections.emptyList(), JsonCoverage.missing(data, Market.class));
     }
@@ -88,7 +89,7 @@ class OddsRealApiIntegrationTest {
     @Test
     void odd_declaresEveryRealKeyIncludingMarketBookmakerAndFixture() throws IOException, InterruptedException {
         String path = "football/odds/pre-match/fixtures/" + FIXTURE + "/markets/1?include=market;bookmaker;fixture";
-        JsonElement data = JsonCoverage.fetchData(key, path);
+        JsonElement data = OddsAccess.rawOrSkip(() -> JsonCoverage.fetchData(key, path));
 
         assertEquals(Collections.emptyList(), JsonCoverage.missing(data, Odd.class));
     }

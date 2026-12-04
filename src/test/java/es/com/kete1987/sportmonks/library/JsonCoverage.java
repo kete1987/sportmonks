@@ -38,6 +38,20 @@ final class JsonCoverage {
     private JsonCoverage() {
     }
 
+    /** A response other than 200. It stays an {@link IOException}, so callers that do not look at the status still fail. */
+    static final class HttpStatusException extends IOException {
+        private final int statusCode;
+
+        HttpStatusException(int statusCode, String path) {
+            super("HTTP " + statusCode + " for " + path);
+            this.statusCode = statusCode;
+        }
+
+        int getStatusCode() {
+            return statusCode;
+        }
+    }
+
     /** Fetches {@code path} (relative to {@code /v3/}) and returns the {@code data} element. */
     static JsonElement fetchData(String key, String path) throws IOException, InterruptedException {
         return fetchMember(key, path, "data");
@@ -52,7 +66,7 @@ final class JsonCoverage {
         HttpResponse<String> response = HttpClient.newHttpClient()
                 .send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
-            throw new IOException("HTTP " + response.statusCode() + " for " + path);
+            throw new HttpStatusException(response.statusCode(), path);
         }
         return JsonParser.parseString(response.body()).getAsJsonObject().get(member);
     }
