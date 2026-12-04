@@ -60,4 +60,11 @@ public final class LineupDetailType {
     public static final int DUELS_LOST = 1491;
     public static final int GOALKEEPER_GOALS_CONCEDED = 1535;
     public static final int ACCURATE_PASSES_PERCENTAGE = 1584;
+    /**
+     * Breakdown of {@link #RATING} by performance category (Sportmonks changelog 2026-12-02). Its
+     * value is structured rather than a single number, so {@code LineUpDetailsData.getValue()}
+     * returns it as the parsed JSON structure. Only present when the competition has detailed
+     * player-stat coverage.
+     */
+    public static final int RATING_BREAKDOWN = 172863;
 }
