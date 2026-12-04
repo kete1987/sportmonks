@@ -276,13 +276,13 @@ class SportMonksIntegrationTest {
 
     @Test
     void getMatchOdds_returnsNonNullList() throws IOException, SportMonksException {
-        List<Odd> result = api.getMatchOdds(MATCH_ID_ODDS);
+        List<Odd> result = OddsAccess.orSkip(() -> api.getMatchOdds(MATCH_ID_ODDS));
         assertNotNull(result);
     }
 
     @Test
     void getMatchOddsByMarket_returnsNonEmptyList() throws IOException, SportMonksException {
-        List<Odd> result = api.getMatchOddsByMarket(MATCH_ID_ODDS, "57");
+        List<Odd> result = OddsAccess.orSkip(() -> api.getMatchOddsByMarket(MATCH_ID_ODDS, "57"));
         assertNotNull(result);
         assertFalse(result.isEmpty());
         assertTrue(result.get(0).getId() > 0);

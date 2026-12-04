@@ -38,7 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       adding types or markets cannot break the build.</li>
  * </ul>
  *
- * Needs {@code SPORTMONKS_API_KEY}; runs with {@code mvn test -Pintegration}.
+ * The {@link MarketIds} tests are skipped when the plan does not include odds (see {@link OddsAccess});
+ * the {@link LineupDetailType} ones still run. Needs {@code SPORTMONKS_API_KEY}; runs with
+ * {@code mvn test -Pintegration}.
  */
 class ConstantsCatalogIntegrationTest {
 
@@ -62,7 +64,14 @@ class ConstantsCatalogIntegrationTest {
         Assumptions.assumeTrue(key != null && !key.isEmpty(), "SPORTMONKS_API_KEY not set");
         api = new SportMonksAPI(key);
         types = api.getAllTypes();
-        markets = api.getAllMarkets();
+    }
+
+    /** The market catalogue, fetched once; skips the test when the plan does not include odds. */
+    private static List<Market> markets() throws IOException, SportMonksException {
+        if (markets == null) {
+            markets = OddsAccess.orSkip(api::getAllMarkets);
+        }
+        return markets;
     }
 
     private static String normalize(String name) {
@@ -105,9 +114,10 @@ class ConstantsCatalogIntegrationTest {
     }
 
     @Test
-    void everyMarketIdsConstant_existsInTheMarketCatalogueWithSameDeveloperName() throws IllegalAccessException {
+    void everyMarketIdsConstant_existsInTheMarketCatalogueWithSameDeveloperName()
+            throws IllegalAccessException, IOException, SportMonksException {
         Map<Long, String> byId = new HashMap<>();
-        markets.forEach(m -> byId.put(m.getId(), String.valueOf(m.getDeveloperName())));
+        markets().forEach(m -> byId.put(m.getId(), String.valueOf(m.getDeveloperName())));
 
         List<String> problems = problems(MarketIds.class, byId);
 
@@ -133,19 +143,20 @@ class ConstantsCatalogIntegrationTest {
     }
 
     @Test
-    void catalogueEntriesWithoutConstant_areOnlyReported() throws IllegalAccessException {
+    void catalogueEntriesWithoutConstant_areOnlyReported() throws IllegalAccessException, IOException, SportMonksException {
+        List<Market> catalogue = markets();
         Set<Long> knownMarkets = new HashSet<>();
         for (Field f : constants(MarketIds.class)) {
             knownMarkets.add(((Number) f.get(null)).longValue());
         }
 
         List<String> withoutConstant = new ArrayList<>();
-        markets.stream().filter(m -> !knownMarkets.contains(m.getId()))
+        catalogue.stream().filter(m -> !knownMarkets.contains(m.getId()))
                 .forEach(m -> withoutConstant.add(m.getId() + " " + m.getDeveloperName()));
 
         // Informative: Sportmonks adding markets must not break the build.
-        System.out.println(markets.size() + " markets in the catalogue; without a MarketIds constant ("
+        System.out.println(catalogue.size() + " markets in the catalogue; without a MarketIds constant ("
                 + withoutConstant.size() + "): " + withoutConstant);
-        assertTrue(markets.size() > knownMarkets.size(), "The catalogue must hold more markets than the constants");
+        assertTrue(catalogue.size() > knownMarkets.size(), "The catalogue must hold more markets than the constants");
     }
 }
