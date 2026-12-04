@@ -331,6 +331,37 @@ class KnockoutTreeTest extends BaseApiTest {
         assertEquals("FC Barcelona", byScore.getWinner().getName());
     }
 
+    /**
+     * Synthetic: the first leg of Atlético-Barça (4-0) arrives without scores. The second leg alone
+     * (Barça 3-0) is not the aggregate, so the goals do not decide the tie.
+     */
+    @Test
+    void legWithoutScoresLeavesTheTieToTheNextRound() throws Exception {
+        KnockoutTie alone = atletiBarca(KnockoutTree.fromStages(atletiBarcaFirstLegWithoutScores(false)));
+        assertFalse(alone.isDecided(), alone.toString());
+
+        KnockoutTree tree = KnockoutTree.fromStages(atletiBarcaFirstLegWithoutScores(true));
+        KnockoutTie tie = atletiBarca(tree);
+        assertEquals("Atlético de Madrid", tie.getWinner().getName(), "Atlético plays the final");
+        assertSame(tie, finalTie(tree).getHomeFrom());
+    }
+
+    private List<Stage> atletiBarcaFirstLegWithoutScores(boolean keepFinal) throws IOException, SportMonksException {
+        return stages(COPA, stage -> {
+            String name = stage.get("name").getAsString();
+            if ("Final".equals(name) && !keepFinal) {
+                stage.add("fixtures", new JsonArray());
+            } else if ("Semi-finals".equals(name)) {
+                for (JsonElement element : stage.getAsJsonArray("fixtures")) {
+                    JsonObject fixture = element.getAsJsonObject();
+                    if ("1/2".equals(fixture.get("leg").getAsString()) && involves(fixture, BARCA)) {
+                        fixture.add("scores", new JsonArray());
+                    }
+                }
+            }
+        });
+    }
+
     // ------------------------------------------------------------------ rounds without matches
 
     @Test

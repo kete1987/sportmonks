@@ -40,7 +40,8 @@ import java.util.Set;
  *       pair of teams (two-legged ties the API sends without aggregate, such as the Copa del Rey
  *       preliminary round and semi-finals).</li>
  *   <li><b>Winner:</b> {@code aggregate.winner_participant_id}; otherwise, once every match is
- *       over, {@code participants[].meta.winner} of a single match, or the goals over both legs.
+ *       over, {@code participants[].meta.winner} of a single match, or the goals over both legs
+ *       (only when every leg carries the {@code CURRENT} score of both teams).
  *       When they are level, the {@code meta.winner} of the last leg only if it went to extra time
  *       or penalties (away goals are not applied). As a last resort, the team of the tie that
  *       plays the next round of the tree. Null while it is not known.</li>
@@ -319,13 +320,27 @@ public final class KnockoutTree {
         if (legs.size() == 1) {
             return metaWinner(last);
         }
-        if (homeGoals != null && awayGoals != null && !homeGoals.equals(awayGoals)) {
+        if (!hasCompleteScores(legs, homeId, awayId) || homeGoals == null || awayGoals == null) {
+            // A leg without the CURRENT score of both teams: the totals are not the aggregate.
+            return null;
+        }
+        if (!homeGoals.equals(awayGoals)) {
             return homeGoals > awayGoals ? homeId : awayId;
         }
         // Level over both legs: the last leg decides only if it went to extra time or penalties.
         // Otherwise a rule this class does not apply (away goals) decided it: left unknown, so
         // the next round of the tree can tell it.
         return wentBeyondNinetyMinutes(last) ? metaWinner(last) : null;
+    }
+
+    /** True when every leg carries the {@code CURRENT} score of both teams. */
+    private static boolean hasCompleteScores(List<MatchDetail> legs, @Nullable Long homeId, @Nullable Long awayId) {
+        for (MatchDetail leg : legs) {
+            if (goals(leg, CURRENT, homeId) == null || goals(leg, CURRENT, awayId) == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** True when the match had extra time or a penalty shootout, by its state or by its scores. */
