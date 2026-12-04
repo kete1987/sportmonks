@@ -31,6 +31,11 @@ class FixtureModelIntegrationTest {
     private static final String COMMON_INCLUDES = "venue;state;lineups;events;statistics;periods;participants;scores;"
             + "sport;league;season;stage;round;group;aggregate;tvStations;odds;metadata;sidelined;referees;coaches;"
             + "timeline;weatherReport";
+    /**
+     * Bayern - Manchester United, Champions League 2023/24, group A. The plan has the UEFA club
+     * tournaments but not the World Cup, so the former World Cup group fixture (19609153) came back null.
+     */
+    private static final long GROUP_FIXTURE = 18996918L;
     private static String key;
     private static SportMonksAPI api;
 
@@ -62,7 +67,7 @@ class FixtureModelIntegrationTest {
 
     @Test
     void cupGroupFixtureModelsEveryFieldAndInclude() throws IOException, InterruptedException {
-        assertCovered(19609153L, "group;stage;league;season;round");
+        assertCovered(GROUP_FIXTURE, "group;stage;league;season;round");
     }
 
     @Test
@@ -100,7 +105,7 @@ class FixtureModelIntegrationTest {
 
     @Test
     void groupAndAggregateIncludesAreTyped() throws IOException, SportMonksException {
-        MatchDetail grouped = api.getMatchDetail("19609153", "group");
+        MatchDetail grouped = api.getMatchDetail(String.valueOf(GROUP_FIXTURE), "group");
         MatchDetail twoLegs = api.getMatchDetail("19662553", "aggregate");
 
         assertEquals("Group A", grouped.getGroup().getName());
