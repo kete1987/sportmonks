@@ -164,7 +164,7 @@ MatchDetail match = api.getMatchDetail("19732612", "trends");
 List<Trend> all = match.getTrends();          // null when not requested
 List<Trend> possession = match.getTrendSeries(teamId, StatisticsType.BALL_POSSESSION);
 for (Trend t : possession) {
-    Integer minute = t.getMinute();           // ordered, one value per minute
+    Integer minute = t.getMinute();           // ordered; only minutes where the value changed
     Double value = t.getValue();              // can be decimal
 }
 
@@ -177,7 +177,9 @@ String formation = next.getMetadataFormationByTeamId(teamId);   // metadata 159,
 ```
 
 `getTrendSeries` keeps the row with the highest id when the API sends several values for the
-same minute (it does: e.g. two possession values in minute 5). Predicted lineups reuse
+same minute (it does: e.g. two possession values in minute 5). The series is sparse: the API only
+sends the minutes where the cumulative value changed (a team's shots can have about 10 rows in a
+whole match), so to plot it keep the last value until the next minute (a step chart). Predicted lineups reuse
 `LineUpData`, so the code that draws `lineups` works with them; they come in their own list and
 never mix with `getLineups()`. The metadata helpers (`isLineupConfirmed`,
 `getMetadataHomeFormation`, `getMetadataAwayFormation`, `getMetadataFormationByTeamId`) return

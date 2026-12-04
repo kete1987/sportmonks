@@ -12,7 +12,11 @@ import org.jetbrains.annotations.Nullable;
  * <p>The API can send several rows for the same team, type and minute (the value was updated within
  * that minute); the one with the highest {@link #getId()} is the latest. The first half can end at
  * minute 45 and the second one start at 45 as well. {@link MatchDetail#getTrendSeries(long, long)}
- * orders a series and keeps one value per minute.</p>
+ * orders a series and keeps the latest row of each minute.</p>
+ *
+ * <p>Rows only exist for the minutes where the value changed: a value holds until the next row of
+ * the same team and type. The value does not always grow: in real data it sometimes goes down (e.g.
+ * passes, type 80), so do not assume the series is monotonic.</p>
  *
  * Every field may be absent or null in an API response.
  */

@@ -327,9 +327,12 @@ public class MatchDetail extends Match {
     }
 
     /**
-     * Minute-by-minute series of one statistic for one team, ready to plot. Rows are ordered by
-     * minute; when a minute repeats, only the row with the highest {@link Trend#getId()} (the latest
-     * update) is kept. Rows without minute are skipped.
+     * Series of one statistic for one team, ready to plot. Rows are ordered by minute; when a minute
+     * repeats, only the row with the highest {@link Trend#getId()} (the latest update) is kept. Rows
+     * without minute are skipped.
+     *
+     * <p>The series is sparse: the API only sends the minutes where the cumulative value changed,
+     * so each value holds until the next row. Plot it as a step chart, not one point per minute.</p>
      *
      * @param participantId team (participant) ID
      * @param typeId        statistic type ID, e.g.
