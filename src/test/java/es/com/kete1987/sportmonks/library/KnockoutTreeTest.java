@@ -9,6 +9,7 @@ import es.com.kete1987.sportmonks.library.football.model.knockout.KnockoutRound;
 import es.com.kete1987.sportmonks.library.football.model.knockout.KnockoutTie;
 import es.com.kete1987.sportmonks.library.football.model.knockout.KnockoutTree;
 import es.com.kete1987.sportmonks.library.football.model.stage.Stage;
+import es.com.kete1987.sportmonks.library.football.util.MatchStatus;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.Test;
@@ -280,6 +281,56 @@ class KnockoutTreeTest extends BaseApiTest {
         assertEquals(10, parents.size(), "the 10 preliminary winners play round 1, the other 102 teams enter there");
     }
 
+    // ------------------------------------------------------------------ level over both legs (synthetic)
+
+    /**
+     * Synthetic, built on the real Atlético-Barça semi-final (4-0 first leg): Barça wins the second
+     * leg 5-1 in 90 minutes. 5-5 on aggregate, Atlético through on away goals in the seasons that
+     * used the rule. The second leg's {@code meta.winner} (Barça) does not decide the tie.
+     */
+    @Test
+    void levelTieWithoutExtraTimeIsNotDecidedByTheSecondLegWinner() throws Exception {
+        List<Stage> alone = semiWithBarcaSecondLeg(5, 1, 5, false);
+
+        KnockoutTie tie = atletiBarca(KnockoutTree.fromStages(alone));
+        assertEquals(Integer.valueOf(5), tie.getHomeGoals());
+        assertEquals(Integer.valueOf(5), tie.getAwayGoals());
+        assertFalse(tie.isDecided(), "away goals are not applied: unknown without a next round");
+    }
+
+    @Test
+    void levelTieWithoutExtraTimeIsResolvedByTheTeamThatPlaysTheNextRound() throws Exception {
+        KnockoutTree tree = KnockoutTree.fromStages(semiWithBarcaSecondLeg(5, 1, 5, true));
+
+        KnockoutTie tie = atletiBarca(tree);
+        assertEquals("Atlético de Madrid", tie.getWinner().getName(), "Atlético plays the final");
+        KnockoutTie fin = finalTie(tree);
+        assertSame(tie, fin.getHomeFrom());
+        assertEquals(1 + 2 + 4 + 8 + 16 + 28 + 56, reachable(fin), "the tree is not cut at the semi-finals");
+    }
+
+    /** Synthetic: Barça wins the second leg 4-0, 4-4 on aggregate, and the shootout 5-4. */
+    @Test
+    void levelTieDecidedOnPenaltiesInTheSecondLegIsWonByItsWinner() throws Exception {
+        List<Stage> stages = semiWithBarcaSecondLeg(4, 0, MatchStatus.FT_PEN, false, penaltyScores(5, 4));
+
+        KnockoutTie tie = atletiBarca(KnockoutTree.fromStages(stages));
+        assertEquals("FC Barcelona", tie.getWinner().getName());
+        assertEquals(Integer.valueOf(4), tie.getHomePenalties());
+        assertEquals(Integer.valueOf(5), tie.getAwayPenalties());
+    }
+
+    /** Synthetic: 4-4 on aggregate after extra time, seen by the state or only by an {@code ET} score. */
+    @Test
+    void levelTieAfterExtraTimeIsWonByTheSecondLegWinner() throws Exception {
+        KnockoutTie byState = atletiBarca(KnockoutTree.fromStages(semiWithBarcaSecondLeg(4, 0, MatchStatus.AET, false)));
+        assertEquals("FC Barcelona", byState.getWinner().getName());
+
+        JsonObject et = score(83, "home", 1, "ET_2ND_HALF");
+        KnockoutTie byScore = atletiBarca(KnockoutTree.fromStages(semiWithBarcaSecondLeg(4, 0, MatchStatus.FT, false, et)));
+        assertEquals("FC Barcelona", byScore.getWinner().getName());
+    }
+
     // ------------------------------------------------------------------ rounds without matches
 
     @Test
@@ -369,6 +420,76 @@ class KnockoutTreeTest extends BaseApiTest {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private static final long BARCA = 83L;
+    private static final long ATLETI = 7980L;
+
+    /**
+     * The Copa stages with the second leg of Atlético-Barça (Barça at home) replaced: its score,
+     * state and {@code meta.winner} (Barça), plus extra score rows. Without {@code keepFinal} the
+     * final has no matches, so no later round can tell the winner of the semi-final.
+     */
+    private List<Stage> semiWithBarcaSecondLeg(int barcaGoals, int atletiGoals, int stateId, boolean keepFinal,
+                                               JsonObject... extraScores) throws IOException, SportMonksException {
+        return stages(COPA, stage -> {
+            String name = stage.get("name").getAsString();
+            if ("Final".equals(name) && !keepFinal) {
+                stage.add("fixtures", new JsonArray());
+            }
+            if (!"Semi-finals".equals(name)) {
+                return;
+            }
+            for (JsonElement element : stage.getAsJsonArray("fixtures")) {
+                JsonObject fixture = element.getAsJsonObject();
+                if (!"2/2".equals(fixture.get("leg").getAsString()) || !involves(fixture, BARCA)) {
+                    continue;
+                }
+                fixture.addProperty("state_id", stateId);
+                JsonArray scores = new JsonArray();
+                scores.add(score(BARCA, "home", barcaGoals, "CURRENT"));
+                scores.add(score(ATLETI, "away", atletiGoals, "CURRENT"));
+                for (JsonObject extra : extraScores) {
+                    scores.add(extra);
+                }
+                fixture.add("scores", scores);
+                for (JsonElement p : fixture.getAsJsonArray("participants")) {
+                    JsonObject participant = p.getAsJsonObject();
+                    participant.getAsJsonObject("meta").addProperty("winner", participant.get("id").getAsLong() == BARCA);
+                }
+            }
+        });
+    }
+
+    private static boolean involves(JsonObject fixture, long teamId) {
+        for (JsonElement p : fixture.getAsJsonArray("participants")) {
+            if (p.getAsJsonObject().get("id").getAsLong() == teamId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static JsonObject[] penaltyScores(int barca, int atleti) {
+        return new JsonObject[]{score(BARCA, "home", barca, "PENALTY_SHOOTOUT"),
+                score(ATLETI, "away", atleti, "PENALTY_SHOOTOUT")};
+    }
+
+    private static JsonObject score(long teamId, String location, int goals, String description) {
+        JsonObject value = new JsonObject();
+        value.addProperty("goals", goals);
+        value.addProperty("participant", location);
+        JsonObject score = new JsonObject();
+        score.addProperty("participant_id", teamId);
+        score.add("score", value);
+        score.addProperty("description", description);
+        return score;
+    }
+
+    private static KnockoutTie atletiBarca(KnockoutTree tree) {
+        KnockoutRound semis = tree.getRound(77480430L);
+        assertNotNull(semis);
+        return tieByTeams(semis, "Atlético de Madrid", "FC Barcelona");
+    }
 
     private KnockoutTree load(String fixture) throws IOException, SportMonksException {
         return KnockoutTree.fromStages(stages(fixture));

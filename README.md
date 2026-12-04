@@ -274,8 +274,9 @@ KnockoutTree.fromStages(stages, KnockoutTree.Options.defaults()
 - Ties are grouped by `aggregate_id` or, without it, by the pair of teams. The Copa del Rey sends
   its two-legged preliminary round and semi-finals without aggregate.
 - The winner is `aggregate.winner_participant_id`, `meta.winner` of a single match, or the goals
-  over both legs (`meta.winner` of the second leg when level). Pairings are never guessed: a round
-  without matches has no ties.
+  over both legs. When they are level, `meta.winner` of the second leg counts only if it went to
+  extra time or penalties (away goals are not applied: the tie stays undecided unless one of its
+  teams plays the next round). Pairings are never guessed: a round without matches has no ties.
 
 ### Top Scorers
 

@@ -17,6 +17,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -39,9 +40,10 @@ import java.util.Set;
  *       pair of teams (two-legged ties the API sends without aggregate, such as the Copa del Rey
  *       preliminary round and semi-finals).</li>
  *   <li><b>Winner:</b> {@code aggregate.winner_participant_id}; otherwise, once every match is
- *       over, {@code participants[].meta.winner} of a single match, or the goals over both legs
- *       (the {@code meta.winner} of the last leg when they are level). As a last resort, the team
- *       of the tie that plays the next round of the tree. Null while it is not known.</li>
+ *       over, {@code participants[].meta.winner} of a single match, or the goals over both legs.
+ *       When they are level, the {@code meta.winner} of the last leg only if it went to extra time
+ *       or penalties (away goals are not applied). As a last resort, the team of the tie that
+ *       plays the next round of the tree. Null while it is not known.</li>
  *   <li><b>Links:</b> each team of a tie points to the tie it won in the previous round
  *       ({@link KnockoutTie#getHomeFrom()}, {@link KnockoutTie#getAwayFrom()}); null when the team
  *       enters the competition in that round. Pairings are never guessed: a round that is not
@@ -155,15 +157,18 @@ public final class KnockoutTree {
 
     /**
      * The first round of the longest chain that ends at the last round with matches and in which
-     * every tie has at least one team coming from the round before.
+     * every tie has at least one team coming from the round before. That first round is the one
+     * whose winners feed the next round, not necessarily one that is fed itself: in the Copa del
+     * Rey 2025/26 it is Round 1 (56 ties, most teams enter there), since every Round 2 tie comes
+     * from it while most Round 1 ties do not come from the preliminary round.
      */
     private static int defaultStart(List<KnockoutRound> all) {
+        if (all.isEmpty()) {
+            return 0;
+        }
         int start = all.size() - 1;
         while (start > 0 && all.get(start).isEmpty()) {
             start--;
-        }
-        if (start < 0) {
-            return 0;
         }
         while (start > 0 && !all.get(start - 1).isEmpty() && isFedBy(all.get(start), all.get(start - 1))) {
             start--;
@@ -310,11 +315,36 @@ public final class KnockoutTree {
                 return null;
             }
         }
-        if (legs.size() > 1 && homeGoals != null && awayGoals != null && !homeGoals.equals(awayGoals)) {
+        MatchDetail last = legs.get(legs.size() - 1);
+        if (legs.size() == 1) {
+            return metaWinner(last);
+        }
+        if (homeGoals != null && awayGoals != null && !homeGoals.equals(awayGoals)) {
             return homeGoals > awayGoals ? homeId : awayId;
         }
-        // Single match, or level over both legs: extra time and penalties of the last leg decide.
-        return metaWinner(legs.get(legs.size() - 1));
+        // Level over both legs: the last leg decides only if it went to extra time or penalties.
+        // Otherwise a rule this class does not apply (away goals) decided it: left unknown, so
+        // the next round of the tree can tell it.
+        return wentBeyondNinetyMinutes(last) ? metaWinner(last) : null;
+    }
+
+    /** True when the match had extra time or a penalty shootout, by its state or by its scores. */
+    private static boolean wentBeyondNinetyMinutes(MatchDetail fixture) {
+        Long state = fixture.getStateId();
+        if (state != null && (state == MatchStatus.AET || state == MatchStatus.FT_PEN)) {
+            return true;
+        }
+        List<Scores> scores = fixture.getScores();
+        if (scores != null) {
+            for (Scores score : scores) {
+                String description = score == null ? null : score.getDescription();
+                if (description != null && (description.toUpperCase(Locale.ROOT).startsWith("ET")
+                        || PENALTY_SHOOTOUT.equalsIgnoreCase(description))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isOver(MatchDetail fixture) {
@@ -422,7 +452,10 @@ public final class KnockoutTree {
         /**
          * @return first round chosen automatically (the first round of the longest chain, ending
          *         at the last round with matches, in which every tie has a team coming from the
-         *         round before) and rounds without matches included
+         *         round before) and rounds without matches included. The automatic first round is
+         *         the Knockout Round Play-offs in the Champions League 2025/26 and Round 1 in the
+         *         Copa del Rey 2025/26; use {@link #startingAt(long)} to start elsewhere (Round 2,
+         *         or the preliminary round)
          */
         public static Options defaults() {
             return DEFAULTS;
