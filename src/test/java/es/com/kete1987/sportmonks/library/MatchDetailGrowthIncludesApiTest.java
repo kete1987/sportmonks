@@ -56,7 +56,8 @@ class MatchDetailGrowthIncludesApiTest extends BaseApiTest {
         assertEquals(12.0, first.getValue());
         assertEquals(93, first.getMinute());
         assertEquals(44, trends.stream().map(Trend::getTypeId).distinct().count());
-        assertThrows(UnsupportedOperationException.class, () -> trends.add(new Trend()));
+        Trend extra = new Trend();
+        assertThrows(UnsupportedOperationException.class, () -> trends.add(extra));
         // Other includes were not requested.
         assertNull(match.getPredictedLineups());
         assertNull(match.getMetadata());
@@ -98,7 +99,8 @@ class MatchDetailGrowthIncludesApiTest extends BaseApiTest {
             }
             assertTrue(series.stream().allMatch(t -> t.getTypeId() == StatisticsType.BALL_POSSESSION));
         }
-        assertThrows(UnsupportedOperationException.class, () -> rayo.add(new Trend()));
+        Trend extra = new Trend();
+        assertThrows(UnsupportedOperationException.class, () -> rayo.add(extra));
 
         List<Trend> betisShots = match.getTrendSeries(BETIS, StatisticsType.SHOTS_TOTAL);
         assertEquals(10, betisShots.size());
@@ -161,7 +163,8 @@ class MatchDetailGrowthIncludesApiTest extends BaseApiTest {
         assertEquals(1L, keeper.getFormationPosition());
         assertEquals("Julen Agirrezabala", keeper.getPlayerName());
         assertEquals(13L, keeper.getJerseyNumber());
-        assertThrows(UnsupportedOperationException.class, () -> predicted.add(new LineUpData()));
+        LineUpData extra = new LineUpData();
+        assertThrows(UnsupportedOperationException.class, () -> predicted.add(extra));
 
         List<LineUpData> racing = match.getPredictedLineupByTeamId(RACING);
         List<LineUpData> deportivo = match.getPredictedLineupByTeamId(DEPORTIVO);
