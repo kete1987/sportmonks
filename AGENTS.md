@@ -67,6 +67,7 @@ src/main/java/es/com/kete1987/sportmonks/library/
 │       └── EmptyStringToNumberTypeAdapter.java  # Gson fix: API sometimes returns "" for ints
 ├── core/model/                # Gson POJOs for the core endpoints
 ├── football/model/            # Gson POJOs for the football endpoints
+│   └── knockout/              # KnockoutTree: knock-out tree built from stages, no request (not a Gson model)
 ├── football/util/             # type-id constants (EventType, StatisticsType, LineupDetailType, ...)
 ├── odds/model/                # Gson POJOs for the odds endpoints
 └── odds/util/                 # MarketIds: ids of the most used odds markets

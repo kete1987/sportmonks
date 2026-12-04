@@ -242,6 +242,41 @@ List<Round> rounds = api.getRoundsBySeasonId(13133L);
 Round       round  = api.getRoundById(151251L);
 ```
 
+### Knockout tree from the stages
+
+`getBracketsBySeason` only has data for tournaments like the World Cup; it comes back empty for the
+Champions League or the Copa del Rey. `KnockoutTree` builds the tree from the stages instead, with
+no extra request: it links each tie to the ties its teams won in the previous round.
+
+```java
+List<Stage> stages = api.getStagesBySeasonId(25580L,
+        "fixtures.participants", "fixtures.aggregate", "fixtures.scores");
+KnockoutTree tree = KnockoutTree.fromStages(stages);
+
+for (KnockoutRound round : tree.getRounds()) {          // play-offs ... final
+    for (KnockoutTie tie : round.getTies()) {
+        tie.getHomeTeam(); tie.getAwayTeam();          // home team of the first leg first
+        tie.getHomeGoals(); tie.getAwayGoals();        // over both legs, extra time included
+        tie.getWinner();                               // null while not decided
+        tie.getHomeFrom(); tie.getAwayFrom();          // tie won in the previous round, or null
+    }
+}
+
+// Start at another round, and drop the rounds that are not drawn yet
+KnockoutTree.fromStages(stages, KnockoutTree.Options.defaults()
+        .startingAt(77478291L)
+        .includeEmptyRounds(false));
+```
+
+- Only knock-out stages (`type_id` 224) are rounds. By default the tree starts at the first round
+  of the chain, ending at the last round with matches, in which every tie has a team coming from
+  the round before (the play-offs in the Champions League, Round 1 in the Copa del Rey).
+- Ties are grouped by `aggregate_id` or, without it, by the pair of teams. The Copa del Rey sends
+  its two-legged preliminary round and semi-finals without aggregate.
+- The winner is `aggregate.winner_participant_id`, `meta.winner` of a single match, or the goals
+  over both legs (`meta.winner` of the second leg when level). Pairings are never guessed: a round
+  without matches has no ties.
+
 ### Top Scorers
 
 ```java
@@ -365,7 +400,7 @@ odds     = api.getOdds();
 `getSeasons` · `getSeasonById` · `getSeasonsByTeam` · `searchSeasons` · `getBracketsBySeason`
 
 ### Stages
-`getAllStages` · `getStagesBySeasonId` · `getStageById` · `searchStages`
+`getAllStages` · `getStagesBySeasonId` · `getStageById` · `searchStages` · knockout tree: `KnockoutTree.fromStages` (no request)
 
 ### Rounds
 `getAllRounds` · `getRoundsBySeasonId` · `getRoundById` · `searchRounds`
