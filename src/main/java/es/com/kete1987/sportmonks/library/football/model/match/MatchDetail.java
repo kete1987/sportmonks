@@ -13,12 +13,15 @@ import es.com.kete1987.sportmonks.library.football.model.standings.StandingsGrou
 import es.com.kete1987.sportmonks.library.football.model.team.Team;
 import es.com.kete1987.sportmonks.library.football.model.venue.Venue;
 import es.com.kete1987.sportmonks.library.odds.model.Odd;
+import com.google.gson.JsonElement;
 import es.com.kete1987.sportmonks.library.football.util.LineUpType;
 import es.com.kete1987.sportmonks.library.football.util.MatchStatus;
+import es.com.kete1987.sportmonks.library.football.util.MetadataType;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.TreeMap;
 import es.com.kete1987.sportmonks.library.common.util.ModelCollections;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,6 +71,11 @@ public class MatchDetail extends Match {
     private List<FixtureTvStation> tvStations;
     @Nullable
     private List<Odd> odds;
+    @Nullable
+    private List<Trend> trends;
+    @Nullable
+    @SerializedName(value = "predictedlineups", alternate = {"predictedLineups", "predicted_lineups"})
+    private List<LineUpData> predictedLineups;
 
     public MatchDetail() {
     }
@@ -243,6 +251,146 @@ public class MatchDetail extends Match {
             }
         }
         return null;
+    }
+
+    /**
+     * Reads metadata type {@link MetadataType#LINEUP_CONFIRMED} (572), {@code {"confirmed": true|false}}.
+     *
+     * @return whether the official lineup is confirmed, or null when {@code metadata} was not
+     *         included, the entry is missing or its value is not a boolean
+     */
+    @Nullable
+    public Boolean isLineupConfirmed() {
+        FixtureMetadata entry = getMetadataByTypeId(MetadataType.LINEUP_CONFIRMED);
+        JsonElement confirmed = entry == null ? null : entry.getValue("confirmed");
+        Boolean result = null;
+        if (confirmed != null && confirmed.isJsonPrimitive() && confirmed.getAsJsonPrimitive().isBoolean()) {
+            result = confirmed.getAsBoolean();
+        }
+        return result;
+    }
+
+    /**
+     * @return the home team formation from metadata type {@link MetadataType#FORMATION} (159), e.g.
+     *         {@code "4-2-3-1"}, or null when {@code metadata} was not included or has no such value.
+     *         Before kick-off it is the predicted formation.
+     */
+    @Nullable
+    public String getMetadataHomeFormation() {
+        return getMetadataFormation("home");
+    }
+
+    /**
+     * @return the away team formation from metadata type {@link MetadataType#FORMATION} (159), or
+     *         null when {@code metadata} was not included or has no such value
+     */
+    @Nullable
+    public String getMetadataAwayFormation() {
+        return getMetadataFormation("away");
+    }
+
+    /**
+     * Formation of one team from metadata type {@link MetadataType#FORMATION} (159). The metadata
+     * only says home or away, so the team is resolved with the {@code participants} include.
+     *
+     * @param teamId team (participant) ID
+     * @return its formation, or null when {@code metadata} or {@code participants} were not included,
+     *         the team does not play this fixture or there is no such value
+     */
+    @Nullable
+    public String getMetadataFormationByTeamId(long teamId) {
+        Team home = getHomeTeam();
+        if (home != null && home.getId() != null && home.getId() == teamId) {
+            return getMetadataHomeFormation();
+        }
+        Team away = getAwayTeam();
+        if (away != null && away.getId() != null && away.getId() == teamId) {
+            return getMetadataAwayFormation();
+        }
+        return null;
+    }
+
+    @Nullable
+    private String getMetadataFormation(String location) {
+        FixtureMetadata entry = getMetadataByTypeId(MetadataType.FORMATION);
+        return entry == null ? null : entry.getValueAsString(location);
+    }
+
+    /**
+     * @return unmodifiable trend rows in API order (include {@code trends}), null when the include
+     *         was not requested or is null, or an empty list when the API returns an empty relation
+     *         (e.g. a fixture that has not started). See {@link #getTrendSeries(long, long)}.
+     */
+    @Nullable
+    public List<Trend> getTrends() {
+        return ModelCollections.unmodifiable(trends);
+    }
+
+    /**
+     * Series of one statistic for one team, ready to plot. Rows are ordered by minute; when a minute
+     * repeats, only the row with the highest {@link Trend#getId()} (the latest update) is kept. Rows
+     * without minute are skipped.
+     *
+     * <p>The series is sparse: the API only sends the minutes where the cumulative value changed,
+     * so each value holds until the next row. Plot it as a step chart, not one point per minute.</p>
+     *
+     * @param participantId team (participant) ID
+     * @param typeId        statistic type ID, e.g.
+     *                      {@link es.com.kete1987.sportmonks.library.football.util.StatisticsType#BALL_POSSESSION}
+     * @return an unmodifiable series, empty (never null) when {@code trends} was not included or has
+     *         no rows for that team and type
+     */
+    public List<Trend> getTrendSeries(long participantId, long typeId) {
+        if (trends == null) {
+            return Collections.emptyList();
+        }
+        TreeMap<Integer, Trend> byMinute = new TreeMap<>();
+        for (Trend trend : trends) {
+            if (trend == null || trend.getMinute() == null
+                    || trend.getParticipantId() == null || trend.getParticipantId() != participantId
+                    || trend.getTypeId() == null || trend.getTypeId() != typeId) {
+                continue;
+            }
+            byMinute.merge(trend.getMinute(), trend, MatchDetail::latest);
+        }
+        return Collections.unmodifiableList(new ArrayList<>(byMinute.values()));
+    }
+
+    private static Trend latest(Trend current, Trend candidate) {
+        if (candidate.getId() == null) {
+            return current;
+        }
+        return current.getId() == null || candidate.getId() > current.getId() ? candidate : current;
+    }
+
+    /**
+     * @return unmodifiable predicted starting elevens in API order (include {@code predictedLineups}),
+     *         null when the include was not requested or is null, or an empty list when the API has no
+     *         prediction for this fixture. Every row has type {@link LineUpType#PREDICTED} and the same
+     *         fields as {@link #getLineups()}; the API names the JSON key {@code predictedlineups}.
+     *         Use {@link #isLineupConfirmed()} to know whether the official lineup is out.
+     */
+    @Nullable
+    public List<LineUpData> getPredictedLineups() {
+        return ModelCollections.unmodifiable(predictedLineups);
+    }
+
+    /**
+     * @param teamId team (participant) ID
+     * @return that team's predicted eleven in API order, empty (never null) when
+     *         {@code predictedLineups} was not included or has no rows for the team
+     */
+    public List<LineUpData> getPredictedLineupByTeamId(long teamId) {
+        if (predictedLineups == null) {
+            return Collections.emptyList();
+        }
+        List<LineUpData> list = new ArrayList<>();
+        for (LineUpData player : predictedLineups) {
+            if (player != null && player.getTeamId() != null && player.getTeamId() == teamId) {
+                list.add(player);
+            }
+        }
+        return Collections.unmodifiableList(list);
     }
 
     /**

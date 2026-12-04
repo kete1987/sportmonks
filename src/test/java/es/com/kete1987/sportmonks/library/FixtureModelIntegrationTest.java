@@ -20,8 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Audit of the fixture model against the real API (issue #80). Compares the raw JSON of fixture
  * 19732648 (Barcelona - Real Madrid) and of a group and an aggregate fixture with {@link MatchDetail},
  * and reads the new typed includes. Includes that answer 403 with the test subscription (premium and
- * inplay odds, news, predicted and expected lineups, match facts, AI overviews, xG, trends, pressure
- * and ball coordinates) are not requested. When the plan does not include odds, the {@code odds}
+ * inplay odds, news, expected lineups, match facts, AI overviews, xG, pressure and ball coordinates)
+ * are not requested; {@code trends} and {@code predictedLineups} are covered by
+ * {@link GrowthIncludesIntegrationTest}. When the plan does not include odds, the {@code odds}
  * include is left out of the coverage check and its own test is skipped (see {@link OddsAccess}).
  *
  * Skipped unless {@code SPORTMONKS_API_KEY} is set; run with {@code mvn test -Pintegration}.
@@ -30,6 +31,11 @@ class FixtureModelIntegrationTest {
     private static final String COMMON_INCLUDES = "venue;state;lineups;events;statistics;periods;participants;scores;"
             + "sport;league;season;stage;round;group;aggregate;tvStations;odds;metadata;sidelined;referees;coaches;"
             + "timeline;weatherReport";
+    /**
+     * Bayern - Manchester United, Champions League 2023/24, group A. The plan has the UEFA club
+     * tournaments but not the World Cup, so the former World Cup group fixture (19609153) came back null.
+     */
+    private static final long GROUP_FIXTURE = 18996918L;
     private static String key;
     private static SportMonksAPI api;
 
@@ -61,7 +67,7 @@ class FixtureModelIntegrationTest {
 
     @Test
     void cupGroupFixtureModelsEveryFieldAndInclude() throws IOException, InterruptedException {
-        assertCovered(19609153L, "group;stage;league;season;round");
+        assertCovered(GROUP_FIXTURE, "group;stage;league;season;round");
     }
 
     @Test
@@ -99,7 +105,7 @@ class FixtureModelIntegrationTest {
 
     @Test
     void groupAndAggregateIncludesAreTyped() throws IOException, SportMonksException {
-        MatchDetail grouped = api.getMatchDetail("19609153", "group");
+        MatchDetail grouped = api.getMatchDetail(String.valueOf(GROUP_FIXTURE), "group");
         MatchDetail twoLegs = api.getMatchDetail("19662553", "aggregate");
 
         assertEquals("Group A", grouped.getGroup().getName());
