@@ -154,6 +154,35 @@ to the consuming app; these fields describe the initial lineup, not live trackin
 Keep `lineups.details` for captain detection; add `lineups.player` for optional player
 photos/display names.
 
+### Trends, predicted lineups and lineup metadata (3.6.0+)
+
+Need a plan that includes them (Growth or higher); otherwise the API answers 403.
+
+```java
+// Cumulative team statistics minute by minute (same type ids as "statistics")
+MatchDetail match = api.getMatchDetail("19732612", "trends");
+List<Trend> all = match.getTrends();          // null when not requested
+List<Trend> possession = match.getTrendSeries(teamId, StatisticsType.BALL_POSSESSION);
+for (Trend t : possession) {
+    Integer minute = t.getMinute();           // ordered, one value per minute
+    Double value = t.getValue();              // can be decimal
+}
+
+// Predicted starting elevens, before the official lineup is out
+MatchDetail next = api.getMatchDetail("19732596", "predictedLineups", "metadata", "participants");
+List<LineUpData> predicted = next.getPredictedLineups();        // type_id LineUpType.PREDICTED
+List<LineUpData> home = next.getPredictedLineupByTeamId(teamId);
+Boolean confirmed = next.isLineupConfirmed();                   // metadata 572, null when unknown
+String formation = next.getMetadataFormationByTeamId(teamId);   // metadata 159, e.g. "4-2-3-1"
+```
+
+`getTrendSeries` keeps the row with the highest id when the API sends several values for the
+same minute (it does: e.g. two possession values in minute 5). Predicted lineups reuse
+`LineUpData`, so the code that draws `lineups` works with them; they come in their own list and
+never mix with `getLineups()`. The metadata helpers (`isLineupConfirmed`,
+`getMetadataHomeFormation`, `getMetadataAwayFormation`, `getMetadataFormationByTeamId`) return
+null when `metadata` was not requested or has no such entry; `MetadataType` holds the type ids.
+
 ### Filtering fixture includes (3.3.0+)
 
 Fixtures, livescores, rounds and stages accept an additional overload with an explicit

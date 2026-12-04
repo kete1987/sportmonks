@@ -42,7 +42,7 @@ SPORTMONKS_API_KEY=... mvn test -Pintegration
 
 The `*IntegrationTest` classes compare real responses with the models through `JsonCoverage` (Gson drops unknown JSON keys silently, so this is how a missing field shows up).
 
-**Not validated against real responses** (the test subscription has no access, so routes exist but models and fields were never compared with real JSON; do not treat them as tested): inplay and premium odds, predictions and probabilities, expected goals per fixture and lineup, news, match facts, rankings, team of the week, and the includes `xGFixture`, `trends`, `pressure`, `ballCoordinates`, `expectedLineups`, `predictedLineups`, `premiumOdds`, `inplayOdds` and `AIOverviews`.
+**Not validated against real responses** (the test subscription has no access, so routes exist but models and fields were never compared with real JSON; do not treat them as tested): inplay and premium odds, predictions and probabilities, expected goals per fixture and lineup, news, match facts, rankings, team of the week, and the includes `xGFixture`, `pressure`, `ballCoordinates`, `expectedLineups`, `premiumOdds`, `inplayOdds` and `AIOverviews`. The includes `trends` and `predictedLineups` are validated since the Growth plan (2026-12-04, `GrowthIncludesIntegrationTest`).
 
 ## Key structure
 

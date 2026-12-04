@@ -20,8 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Audit of the fixture model against the real API (issue #80). Compares the raw JSON of fixture
  * 19732648 (Barcelona - Real Madrid) and of a group and an aggregate fixture with {@link MatchDetail},
  * and reads the new typed includes. Includes that answer 403 with the test subscription (premium and
- * inplay odds, news, predicted and expected lineups, match facts, AI overviews, xG, trends, pressure
- * and ball coordinates) are not requested. When the plan does not include odds, the {@code odds}
+ * inplay odds, news, expected lineups, match facts, AI overviews, xG, pressure and ball coordinates)
+ * are not requested; {@code trends} and {@code predictedLineups} are covered by
+ * {@link GrowthIncludesIntegrationTest}. When the plan does not include odds, the {@code odds}
  * include is left out of the coverage check and its own test is skipped (see {@link OddsAccess}).
  *
  * Skipped unless {@code SPORTMONKS_API_KEY} is set; run with {@code mvn test -Pintegration}.
