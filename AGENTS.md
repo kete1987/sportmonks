@@ -44,6 +44,8 @@ The `*IntegrationTest` classes compare real responses with the models through `J
 
 **Not validated against real responses** (the test subscription has no access, so routes exist but models and fields were never compared with real JSON; do not treat them as tested): inplay and premium odds, predictions and probabilities, expected goals per fixture and lineup, news, match facts, rankings, team of the week, and the includes `xGFixture`, `pressure`, `ballCoordinates`, `expectedLineups`, `premiumOdds`, `inplayOdds` and `AIOverviews`. The includes `trends` and `predictedLineups` are validated since the Growth plan (2026-12-04, `GrowthIncludesIntegrationTest`).
 
+The season simulations are validated (`SeasonSimulationIntegrationTest`), but they are in beta on every plan only until 2027-03-01: after that the test may start skipping itself with a 403.
+
 ## Key structure
 
 ```
@@ -53,7 +55,7 @@ src/main/java/es/com/kete1987/sportmonks/library/
 ├── FootballApi.java           # fixtures, leagues, seasons, teams, standings, transfers, ...
 ├── CoreApi.java               # continents, countries, regions, cities, types, MySportmonks
 ├── OddsApi.java               # pre-match / inplay / premium odds, markets, bookmakers
-├── PredictionsApi.java        # predictions and probabilities
+├── PredictionsApi.java        # predictions, probabilities, season simulations
 ├── RateLimitTracker.java      # rate-limit state, per entity
 ├── ClientOptions.java         # timeouts, own OkHttpClient, opt-in retries
 ├── RetryInterceptor.java      # 429/5xx retries (only with ClientOptions.maxRetries > 0)
@@ -63,7 +65,7 @@ src/main/java/es/com/kete1987/sportmonks/library/
 │       ├── Constants.java     # the five v3 base URLs (football, odds, odds catalogue, core, my)
 │       ├── ApiLocale.java     # locale codes accepted by the API
 │       ├── SportMonksException.java
-│       ├── ModelCollections.java             # unmodifiable views for model getters
+│       ├── ModelCollections.java             # unmodifiable list/map views for model getters
 │       └── EmptyStringToNumberTypeAdapter.java  # Gson fix: API sometimes returns "" for ints
 ├── core/model/                # Gson POJOs for the core endpoints
 ├── football/model/            # Gson POJOs for the football endpoints

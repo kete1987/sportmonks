@@ -12,8 +12,11 @@ import es.com.kete1987.sportmonks.library.football.model.prediction.Probability;
 import es.com.kete1987.sportmonks.library.football.model.prediction.ProbabilitiesResponse;
 import es.com.kete1987.sportmonks.library.football.model.prediction.ValueBet;
 import es.com.kete1987.sportmonks.library.football.model.prediction.ValueBetsResponse;
+import es.com.kete1987.sportmonks.library.football.model.seasonsimulation.SeasonSimulation;
+import es.com.kete1987.sportmonks.library.football.model.seasonsimulation.SeasonSimulationResponse;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -22,9 +25,9 @@ import java.util.function.Function;
 
 /**
  * Predictions sub-API: win/draw/loss probabilities, value bets, expected goals (XG),
- * and pre/post-match news.
+ * season simulations and pre/post-match news.
  *
- * <p><b>Not validated against real responses.</b> The test subscription does not cover
+ * <p><b>Not validated against real responses</b>, except the season simulations. The test subscription does not cover
  * {@code predictions/*}, {@code expected/*} or {@code news/*} (HTTP 403), so the routes were
  * checked only by the 404 (route missing) versus 403 (route exists) difference, and the models
  * ({@link Probability}, {@link ValueBet}, {@link Predictability}, {@link ExpectedGoal},
@@ -109,6 +112,12 @@ public class PredictionsApi extends SportMonksApiBase {
         return dataOrEmpty(get(url, ExpectedGoalsResponse.class), ExpectedGoalsResponse::getData);
     }
 
+    /** Without a simulation the API answers 200 with a {@code message} and no {@code data}. */
+    private SeasonSimulation simulation(HttpUrl url) throws IOException, SportMonksException {
+        SeasonSimulationResponse resp = get(url, SeasonSimulationResponse.class);
+        return resp != null ? resp.getData() : null;
+    }
+
     private List<NewsArticle> news(HttpUrl url) throws IOException, SportMonksException {
         return dataOrEmpty(get(url, NewsArticlesResponse.class), NewsArticlesResponse::getData);
     }
@@ -176,6 +185,38 @@ public class PredictionsApi extends SportMonksApiBase {
      */
     public List<ExpectedGoal> getExpectedGoalsByLineup(String... includes) throws IOException, SportMonksException {
         return expected(withIncludes(footballUrl("expected/lineups"), includes).build());
+    }
+
+    // -------------------------------------------------------------------------
+    // Season simulations
+    // -------------------------------------------------------------------------
+
+    /**
+     * {@code GET season-simulations/seasons/{id}}: the latest simulation of how the season will finish.
+     * Only the current season of the leagues covered by Sportmonks has one: Premier League (8),
+     * Eredivisie (72), Bundesliga (82), Ligue 1 (301), Serie A (384), Liga Portugal (462) and La Liga (564).
+     *
+     * <p>In beta on every default plan until 2027-03-01; afterwards it needs an Advanced Predictions package.
+     *
+     * @param includes {@code participants}, {@code season} or {@code league}
+     * @return the simulation, or {@code null} when the season has none
+     */
+    @Nullable
+    public SeasonSimulation getSeasonSimulation(long seasonId, String... includes) throws IOException, SportMonksException {
+        return simulation(withIncludes(footballUrl("season-simulations/seasons", seasonId), includes).build());
+    }
+
+    /**
+     * {@code GET season-simulations/seasons/{id}/date/{date}}: the newest simulation made on or before
+     * {@code date}, so {@link SeasonSimulation#getSimulatedOn()} can be an earlier day. There are
+     * simulations from 2026-12-08 onwards. See {@link #getSeasonSimulation(long, String...)}.
+     *
+     * @param date UTC day in {@code YYYY-MM-DD} format; the API answers 422 to any other format
+     * @return the simulation, or {@code null} when there is none on or before that day
+     */
+    @Nullable
+    public SeasonSimulation getSeasonSimulationByDate(long seasonId, String date, String... includes) throws IOException, SportMonksException {
+        return simulation(withIncludes(footballUrl("season-simulations/seasons", seasonId, "date", date), includes).build());
     }
 
     // -------------------------------------------------------------------------
