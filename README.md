@@ -387,6 +387,23 @@ List<Transfer>       byTeam   = api.getTransfersByTeam(676L);
 List<TransferRumour> rumours  = api.getTransferRumoursByTeam(676L);
 ```
 
+### Expected transfer values (3.7.0+)
+
+Estimated transfer value of a player (sETV), in euros, with a low and a high end and one value per month since
+January 2026. It is a paid Sportmonks add-on, in beta for selected customers until 2027-03-01: without it the
+API answers 403, also to any request that asks for the `expectedTransferValue` include. The model follows the
+documentation and has not been validated with real responses yet.
+
+```java
+List<ExpectedTransferValue> top     = api.getAllExpectedTransferValues(50, "player");      // highest first
+List<ExpectedTransferValue> history = api.getExpectedTransferValuesByPlayer(37656179L);    // newest month first
+
+Player player = api.getPlayerById(37656179L, "expectedTransferValue");
+ExpectedTransferValue current = player.getExpectedTransferValue();   // null when the player has no value
+```
+
+Always pass a limit to `getAllExpectedTransferValues`: the full list has more than 75,000 players.
+
 ### Venues, TV Stations & Rivals
 
 ```java
@@ -490,6 +507,9 @@ odds     = api.getOdds();
 ### Transfers
 `getAllTransfers` · `getTransferById` · `getLatestTransfers` · `getTransfersByDateRange` ·
 `getTransfersByTeam` · `getTransfersByPlayer`
+
+### Expected Transfer Values
+`getAllExpectedTransferValues` · `getExpectedTransferValuesByPlayer`
 
 ### Transfer Rumours
 `getAllTransferRumours` · `getTransferRumourById` · `getTransferRumoursByDateRange` ·

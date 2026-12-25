@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import es.com.kete1987.sportmonks.library.core.model.city.City;
 import es.com.kete1987.sportmonks.library.core.model.type.Type;
 import es.com.kete1987.sportmonks.library.common.util.ModelCollections;
+import es.com.kete1987.sportmonks.library.football.model.expectedtransfervalue.ExpectedTransferValue;
 import es.com.kete1987.sportmonks.library.football.model.league.Country;
 import es.com.kete1987.sportmonks.library.football.model.match.FixtureMetadata;
 import es.com.kete1987.sportmonks.library.football.model.seasonstats.ParticipantSeasonStats;
@@ -57,6 +58,8 @@ public class Player {
     private List<FixtureMetadata> metadata;
     private List<Trophy> trophies;
     private Sport sport;
+    @SerializedName("expectedtransfervalue")
+    private ExpectedTransferValue expectedTransferValue;
 
     public Player() {
     }
@@ -203,5 +206,15 @@ public class Player {
     @Nullable
     public Sport getSport() {
         return sport;
+    }
+
+    /**
+     * @return the current transfer value, or null if the {@code expectedTransferValue} include is absent
+     * or the player has no value. Without the sETV add-on the API refuses the whole request (403) when
+     * the include is asked for.
+     */
+    @Nullable
+    public ExpectedTransferValue getExpectedTransferValue() {
+        return expectedTransferValue;
     }
 }
