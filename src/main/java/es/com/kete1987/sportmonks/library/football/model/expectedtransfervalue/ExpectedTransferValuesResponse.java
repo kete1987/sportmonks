@@ -16,9 +16,6 @@ public class ExpectedTransferValuesResponse {
     private RateLimit rateLimit;
     private String timezone;
 
-    public ExpectedTransferValuesResponse() {
-    }
-
     public List<ExpectedTransferValue> getData() {
         return ModelCollections.unmodifiable(data);
     }
