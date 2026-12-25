@@ -1,0 +1,4 @@
+{
+  "data": {"id": 96611, "display_name": "Kylian Mbappé",
+    "expectedtransfervalue": {"player_id": 96611, "month": "2026-12", "as_of_date": "2026-12-20", "low_value": 63400000, "value": 98700000, "high_value": 141000000, "currency": "EUR", "carried_forward": false}}
+}

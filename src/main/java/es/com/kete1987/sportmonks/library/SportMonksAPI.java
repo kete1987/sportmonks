@@ -16,6 +16,7 @@ import es.com.kete1987.sportmonks.library.core.model.type.TypeEntity;
 import es.com.kete1987.sportmonks.library.football.model.comments.Comment;
 import es.com.kete1987.sportmonks.library.football.model.expectedgoal.ExpectedGoal;
 import es.com.kete1987.sportmonks.library.football.model.expectedlineup.ExpectedLineup;
+import es.com.kete1987.sportmonks.library.football.model.expectedtransfervalue.ExpectedTransferValue;
 import es.com.kete1987.sportmonks.library.football.model.league.League;
 import es.com.kete1987.sportmonks.library.football.model.match.MatchDetail;
 import es.com.kete1987.sportmonks.library.football.model.match.State;
@@ -668,6 +669,17 @@ public class SportMonksAPI {
     /** Player search capped at {@code limit} results. */
     public List<Player> searchPlayers(String name, int limit, String... includes) throws IOException, SportMonksException { return football.searchPlayers(name, limit, includes); }
     public List<Player> getLatestUpdatedPlayers(String... includes) throws IOException, SportMonksException { return football.getLatestUpdatedPlayers(includes); }
+
+    // -------------------------------------------------------------------------
+    // Expected transfer values (sETV)
+    // -------------------------------------------------------------------------
+
+    /** Current transfer value of every player, highest first; over 1,500 requests, so prefer the {@code limit} overload. */
+    public List<ExpectedTransferValue> getAllExpectedTransferValues(String... includes) throws IOException, SportMonksException { return football.getAllExpectedTransferValues(includes); }
+    /** The {@code limit} players with the highest current transfer value. */
+    public List<ExpectedTransferValue> getAllExpectedTransferValues(int limit, String... includes) throws IOException, SportMonksException { return football.getAllExpectedTransferValues(limit, includes); }
+    /** Monthly transfer values of a player, newest first; empty when the player has none. */
+    public List<ExpectedTransferValue> getExpectedTransferValuesByPlayer(long playerId, String... includes) throws IOException, SportMonksException { return football.getExpectedTransferValuesByPlayer(playerId, includes); }
 
     // -------------------------------------------------------------------------
     // Coaches

@@ -8,6 +8,8 @@ import es.com.kete1987.sportmonks.library.football.model.comments.Comment;
 import es.com.kete1987.sportmonks.library.football.model.comments.CommentsResponse;
 import es.com.kete1987.sportmonks.library.football.model.expectedlineup.ExpectedLineup;
 import es.com.kete1987.sportmonks.library.football.model.expectedlineup.ExpectedLineupsResponse;
+import es.com.kete1987.sportmonks.library.football.model.expectedtransfervalue.ExpectedTransferValue;
+import es.com.kete1987.sportmonks.library.football.model.expectedtransfervalue.ExpectedTransferValuesResponse;
 import es.com.kete1987.sportmonks.library.football.model.league.League;
 import es.com.kete1987.sportmonks.library.football.model.league.LeagueResponse;
 import es.com.kete1987.sportmonks.library.football.model.league.LeaguesResponse;
@@ -1320,6 +1322,43 @@ public class FootballApi extends SportMonksApiBase {
         HttpUrl url = withIncludes(footballUrl("players/latest"), includes).build();
         PlayersResponse resp = get(url, PlayersResponse.class);
         return resp != null && resp.getData() != null ? resp.getData() : new ArrayList<>();
+    }
+
+    // -------------------------------------------------------------------------
+    // Expected transfer values (sETV)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Current transfer value of every player, highest first. It walks the whole catalogue (more than
+     * 75,000 players, over 1,500 requests): prefer {@link #getAllExpectedTransferValues(int, String...)}.
+     */
+    public List<ExpectedTransferValue> getAllExpectedTransferValues(String... includes) throws IOException, SportMonksException {
+        return getAllExpectedTransferValues(0, includes);
+    }
+
+    /**
+     * {@code GET expected-transfer-values}: the {@code limit} players with the highest current value.
+     *
+     * <p>Sportmonks Expected Transfer Value is a paid add-on (in beta for selected customers until
+     * 2027-03-01); without it the API answers 403. The model follows the documentation and is not
+     * validated with real responses.
+     */
+    public List<ExpectedTransferValue> getAllExpectedTransferValues(int limit, String... includes) throws IOException, SportMonksException {
+        return expectedTransferValues(withIncludes(footballUrl("expected-transfer-values"), includes).build(), limit);
+    }
+
+    /**
+     * {@code GET expected-transfer-values/players/{id}}: monthly values of a player since January 2026,
+     * newest first. Empty when the player has none. Same access limits as
+     * {@link #getAllExpectedTransferValues(int, String...)}.
+     */
+    public List<ExpectedTransferValue> getExpectedTransferValuesByPlayer(long playerId, String... includes) throws IOException, SportMonksException {
+        return expectedTransferValues(withIncludes(footballUrl("expected-transfer-values/players", playerId), includes).build(), 0);
+    }
+
+    private List<ExpectedTransferValue> expectedTransferValues(HttpUrl base, int limit) throws IOException, SportMonksException {
+        return fetchPaged(base, ExpectedTransferValuesResponse.class, ExpectedTransferValuesResponse::getData,
+                ExpectedTransferValuesResponse::getPagination, limit);
     }
 
     // -------------------------------------------------------------------------

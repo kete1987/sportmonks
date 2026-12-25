@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"player_id": 37656179, "month": "2026-12", "as_of_date": "2026-12-02", "low_value": 80300000, "value": 125000000, "high_value": 180000000, "currency": "EUR", "carried_forward": false},
+    {"player_id": 37656179, "month": "2026-08", "as_of_date": "2026-08-31", "low_value": 39100000, "value": 65200000, "high_value": 100000000, "currency": "EUR", "carried_forward": false},
+    {"player_id": 37656179, "month": "2026-07", "as_of_date": "2026-04-22", "low_value": 42800000, "value": 71400000, "high_value": 110000000, "currency": "EUR", "carried_forward": true},
+    {"player_id": 37656179, "month": "2026-04", "as_of_date": "2026-04-22", "low_value": 42800000, "value": 71400000, "high_value": 110000000, "currency": "EUR", "carried_forward": false},
+    {"player_id": 37656179, "month": "2026-01", "as_of_date": "2026-01-31", "low_value": 46800000, "value": 76800000, "high_value": 117000000, "currency": "EUR", "carried_forward": false}
+  ],
+  "pagination": {"count": 5, "per_page": 25, "has_more": false, "current_page": 1, "next_page": null, "next_cursor": null}
+}
