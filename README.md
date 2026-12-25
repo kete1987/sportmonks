@@ -344,6 +344,25 @@ List<ValueBet>       bets   = api.getValueBetsByFixture(19439629L);
 List<Predictability> pred   = api.getPredictabilityByLeague(564L);
 ```
 
+### Season simulator (3.7.0+)
+
+How a league season will finish, simulated by Sportmonks once a day. Only for the current season of the
+Premier League, Eredivisie, Bundesliga, Ligue 1, Serie A, Liga Portugal and La Liga; both methods return
+`null` when there is no simulation. The endpoints are in beta on every default plan until 2027-03-01, and
+part of the Advanced Predictions packages afterwards.
+
+```java
+SeasonSimulation sim = api.getSeasonSimulation(27965L, "participants");   // also "season", "league"
+SeasonSimulationTeam best = sim.getTeams().get(0);                        // sorted by projected points
+double champion = best.getPositionProbabilities().get(1);                 // 0..1, keyed by position
+double top4     = best.getCumulativePositionProbabilities().get(4);       // 4th or better
+double points   = best.getProjectedPoints().getExpected();                // also getLower(), getUpper()
+double toWin    = sim.getPointsByPosition().get(1).getExpected();         // points it usually takes
+
+// As it stood on a UTC day (the newest one made on or before it), from 2026-12-08 onwards
+SeasonSimulation before = api.getSeasonSimulationByDate(27965L, "2026-12-23");
+```
+
 ### Expected Goals (XG)
 
 ```java
@@ -525,6 +544,9 @@ and `LineupDetailType` (the `lineupdetailTypes` filter).
 ### Predictions
 `getAllProbabilities` · `getPredictabilityByLeague` · `getProbabilitiesByFixture` ·
 `getAllValueBets` · `getValueBetsByFixture`
+
+### Season simulations
+`getSeasonSimulation` · `getSeasonSimulationByDate`
 
 ### Expected Goals (XG)
 `getExpectedGoalsByFixture` · `getExpectedGoalsByLineup`

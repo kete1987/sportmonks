@@ -3,7 +3,9 @@ package es.com.kete1987.sportmonks.library.common.util;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,5 +35,21 @@ class ModelCollectionsTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void unmodifiableMap_returnsNullWhenMapIsNull() {
+        assertNull(ModelCollections.unmodifiableMap(null));
+    }
+
+    @Test
+    void unmodifiableMap_returnsUnmodifiableViewWhenMapIsNonNull() {
+        Map<Integer, String> source = new HashMap<>();
+        source.put(1, "a");
+
+        Map<Integer, String> result = ModelCollections.unmodifiableMap(source);
+
+        assertEquals(source, result);
+        assertThrows(UnsupportedOperationException.class, () -> result.put(2, "b"));
     }
 }
