@@ -33,6 +33,7 @@ import es.com.kete1987.sportmonks.library.football.model.rounds.Round;
 import es.com.kete1987.sportmonks.library.football.model.schedule.Schedule;
 import es.com.kete1987.sportmonks.library.football.model.season.KnockoutBracket;
 import es.com.kete1987.sportmonks.library.football.model.season.SeasonData;
+import es.com.kete1987.sportmonks.library.football.model.seasonsimulation.SeasonSimulation;
 import es.com.kete1987.sportmonks.library.football.model.squad.SquadPlayer;
 import es.com.kete1987.sportmonks.library.football.model.stage.Stage;
 import es.com.kete1987.sportmonks.library.football.model.standings.Standings;
@@ -389,6 +390,15 @@ public class SportMonksAPI {
 
     public List<ExpectedGoal> getExpectedGoalsByFixture(String... includes) throws IOException, SportMonksException { return predictions.getExpectedGoalsByFixture(includes); }
     public List<ExpectedGoal> getExpectedGoalsByLineup(String... includes) throws IOException, SportMonksException { return predictions.getExpectedGoalsByLineup(includes); }
+
+    // -------------------------------------------------------------------------
+    // Season simulations
+    // -------------------------------------------------------------------------
+
+    /** Latest simulation of how the season will finish, or {@code null} when the season has none. */
+    public SeasonSimulation getSeasonSimulation(long seasonId, String... includes) throws IOException, SportMonksException { return predictions.getSeasonSimulation(seasonId, includes); }
+    /** Newest simulation made on or before {@code date} (UTC, {@code YYYY-MM-DD}), or {@code null} when there is none. */
+    public SeasonSimulation getSeasonSimulationByDate(long seasonId, String date, String... includes) throws IOException, SportMonksException { return predictions.getSeasonSimulationByDate(seasonId, date, includes); }
 
     // -------------------------------------------------------------------------
     // News
