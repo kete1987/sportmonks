@@ -15,9 +15,6 @@ public class SeasonSimulationResponse {
     private RateLimit rateLimit;
     private String timezone;
 
-    public SeasonSimulationResponse() {
-    }
-
     public SeasonSimulation getData() {
         return simulation;
     }
